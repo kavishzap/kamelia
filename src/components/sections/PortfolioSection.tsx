@@ -30,25 +30,17 @@ export async function PortfolioSection() {
   const images = await getPortfolioImages();
 
   return (
-    <ScrollSection
-      id="portfolio"
-      className="relative scroll-mt-24 bg-[var(--color-surface)] px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
-    >
-      <div className="mx-auto max-w-[1400px]">
-        <div className="mx-auto max-w-xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.38em] text-[var(--color-gold)] sm:text-sm">
-            Gallery of work
-          </p>
-          <h2 className="mt-4 font-[family-name:var(--font-display)] text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.1] text-[var(--color-cream)]">
-            Some of our best work
-          </h2>
-          <p className="mt-5 text-pretty leading-relaxed text-[var(--color-muted)]">
-            A selection of stages, installations, and floral moments from recent celebrations.
-          </p>
-        </div>
-
-        <PortfolioGridClient images={images} />
+    <ScrollSection id="portfolio" className="bg-white">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
+        <h2 className="font-display text-[clamp(2.25rem,4.6vw,4rem)] leading-[1.06]">
+          Some of our best work
+        </h2>
+        <p className="max-w-[52ch] text-lg leading-relaxed text-ink-soft">
+          A selection of stages, installations, and floral moments from recent celebrations.
+        </p>
       </div>
+
+      <PortfolioGridClient images={images} />
     </ScrollSection>
   );
 }

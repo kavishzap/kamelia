@@ -54,7 +54,7 @@ function PortfolioLightbox({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-4 sm:p-8"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-leaf/[0.97] p-4 sm:p-8"
       onClick={onClose}
     >
       <p id={titleId} className="sr-only">
@@ -65,7 +65,7 @@ function PortfolioLightbox({
         ref={closeRef}
         type="button"
         onClick={onClose}
-        className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center border border-white/25 bg-black/40 text-white transition hover:border-white/50 hover:bg-black/60 sm:right-6 sm:top-6"
+        className="leaf-shape absolute right-4 top-4 z-10 inline-flex h-12 w-12 items-center justify-center bg-white text-ink transition-colors hover:bg-petal sm:right-6 sm:top-6"
         aria-label="Close"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
@@ -81,7 +81,7 @@ function PortfolioLightbox({
               e.stopPropagation();
               onPrev();
             }}
-            className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/25 bg-black/40 text-white transition hover:border-white/50 hover:bg-black/60 sm:inline-flex lg:left-6"
+            className="leaf-shape absolute bottom-4 left-4 z-10 inline-flex h-12 w-12 items-center justify-center bg-white text-ink transition-colors hover:bg-petal sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 lg:left-6"
             aria-label="Previous image"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
@@ -94,7 +94,7 @@ function PortfolioLightbox({
               e.stopPropagation();
               onNext();
             }}
-            className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/25 bg-black/40 text-white transition hover:border-white/50 hover:bg-black/60 sm:inline-flex lg:right-6"
+            className="leaf-shape absolute bottom-4 right-4 z-10 inline-flex h-12 w-12 items-center justify-center bg-white text-ink transition-colors hover:bg-petal sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 lg:right-6"
             aria-label="Next image"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
@@ -105,7 +105,7 @@ function PortfolioLightbox({
       ) : null}
 
       <div
-        className="relative flex h-full max-h-[min(88vh,920px)] w-full max-w-5xl items-center justify-center"
+        className="relative flex h-full max-h-[min(80vh,920px)] w-full max-w-5xl items-center justify-center"
         onClick={(e) => e.stopPropagation()}
       >
         <AnimatePresence mode="wait">
@@ -121,62 +121,38 @@ function PortfolioLightbox({
             <img
               src={image.src}
               alt={image.alt}
-              className="mx-auto h-full max-h-[min(88vh,920px)] w-auto max-w-full object-contain"
+              className="mx-auto h-full max-h-[min(80vh,920px)] w-auto max-w-full object-contain"
             />
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <p className="absolute bottom-5 left-1/2 -translate-x-1/2 font-[family-name:var(--font-display)] text-sm tracking-wide text-white/80">
+      <p className="absolute bottom-7 left-1/2 -translate-x-1/2 tabular-nums text-white sm:bottom-3">
         {index + 1} / {images.length}
       </p>
     </motion.div>
   );
 }
 
-function Tile({
-  image,
-  index,
-  className,
-  sizes,
-  onOpen,
-}: {
-  image: PortfolioImage;
-  index: number;
-  className?: string;
-  sizes: string;
-  onOpen: (index: number) => void;
-}) {
-  return (
-    <motion.button
-      type="button"
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{
-        duration: 0.55,
-        ease: [0.22, 1, 0.36, 1],
-        delay: 0.04 * Math.min(index, 6),
-      }}
-      onClick={() => onOpen(index)}
-      className={`group relative block w-full overflow-hidden bg-[var(--color-surface-raised)] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)] ${className ?? ""}`}
-      aria-label={`View portfolio image ${index + 1}`}
-    >
-      <FillImage
-        src={image.src}
-        alt={image.alt}
-        fill
-        loading="lazy"
-        sizes={sizes}
-        className="object-cover transition duration-700 ease-out group-hover:scale-[1.03]"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-black/0 transition duration-500 group-hover:bg-black/15"
-        aria-hidden
-      />
-    </motion.button>
-  );
+/** Splits images into desktop rows of 3 or 4, so any number of photos fills every row. */
+function toRows<T>(items: T[]): T[][] {
+  const count = Math.max(1, Math.round(items.length / 3.75));
+  const rows: T[][] = [];
+  let start = 0;
+  for (let r = 0; r < count; r++) {
+    const size = Math.ceil((items.length - start) / (count - r));
+    rows.push(items.slice(start, start + size));
+    start += size;
+  }
+  return rows;
 }
+
+/** Relative tile widths; the wide photo moves around from row to row. */
+const WIDTHS = [
+  [1, 1.9, 1.2, 1.2],
+  [1.2, 1, 1.2, 1.8],
+  [1.9, 1.2, 1, 1.2],
+];
 
 export function PortfolioGridClient({ images }: { images: PortfolioImage[] }) {
   const [active, setActive] = useState<number | null>(null);
@@ -192,62 +168,46 @@ export function PortfolioGridClient({ images }: { images: PortfolioImage[] }) {
 
   if (images.length === 0) return null;
 
-  const featured = images[0]!;
-  const side = images.slice(1, 3);
-  const restStart = side.length === 2 ? 3 : 1;
-  const rest = images.slice(restStart);
+  const rows = toRows(images);
+  let index = -1;
 
   return (
     <>
-      <div className="mt-8 sm:mt-10">
-        {/* Editorial opener: large feature + two stacked */}
-        <div className="grid grid-cols-1 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:gap-4">
-          <Tile
-            image={featured}
-            index={0}
-            onOpen={open}
-            sizes="(min-width: 1024px) 55vw, 100vw"
-            className={
-              side.length === 2
-                ? "aspect-[4/5] sm:aspect-[5/4] lg:col-span-7 lg:aspect-auto lg:min-h-[560px]"
-                : "aspect-[4/5] sm:aspect-[5/4] lg:col-span-12 lg:aspect-[21/9] lg:min-h-[420px]"
-            }
-          />
-
-          {side.length === 2 ? (
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:col-span-5 lg:grid-cols-1 lg:gap-4">
-              {side.map((image, i) => (
-                <Tile
-                  key={image.src}
-                  image={image}
-                  index={i + 1}
-                  onOpen={open}
-                  sizes="(min-width: 1024px) 35vw, 50vw"
-                  className="aspect-[4/5] lg:aspect-auto lg:min-h-[272px]"
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Remaining work */}
-        {rest.length > 0 ? (
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:mt-3 sm:gap-3 lg:mt-4 lg:grid-cols-4 lg:gap-4">
-            {rest.map((image, i) => {
-              const index = restStart + i;
+      <div className="mt-10 grid grid-cols-2 gap-3 lg:mt-14 lg:block lg:space-y-4">
+        {rows.map((row, r) => (
+          <div key={row[0]!.src} className="contents lg:flex lg:h-[clamp(300px,29vw,430px)] lg:gap-4">
+            {row.map((image, c) => {
+              const i = ++index;
+              const isFirst = i === 0;
+              const isLast = i === images.length - 1;
+              // On phones the first photo spans both columns; so does the last if it would sit alone.
+              const wide = isFirst || (isLast && images.length % 2 === 0);
               return (
-                <Tile
+                <button
                   key={image.src}
-                  image={image}
-                  index={index}
-                  onOpen={open}
-                  sizes="(min-width: 1024px) 22vw, 50vw"
-                  className="aspect-[4/5]"
-                />
+                  type="button"
+                  onClick={() => open(i)}
+                  aria-label={`View portfolio image ${i + 1}`}
+                  style={{ flexGrow: WIDTHS[r % WIDTHS.length]![c] ?? 1 }}
+                  className={`group relative block cursor-zoom-in overflow-hidden bg-petal-soft lg:aspect-auto lg:basis-0 ${
+                    wide ? "col-span-2 aspect-[4/3]" : "aspect-square"
+                  } ${isFirst ? "rounded-tl-[var(--radius-leaf-lg)]" : ""} ${
+                    isLast ? "rounded-br-[var(--radius-leaf-lg)]" : ""
+                  }`}
+                >
+                  <FillImage
+                    src={image.src}
+                    alt={image.alt}
+                    fill
+                    loading="lazy"
+                    sizes="(min-width: 1024px) 40vw, (min-width: 640px) 50vw, 92vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+                </button>
               );
             })}
           </div>
-        ) : null}
+        ))}
       </div>
 
       {typeof document !== "undefined"

@@ -2,313 +2,283 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import { btnPrimaryClass, btnSecondaryClass } from "@/lib/button-classes";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Lily } from "@/components/BrandArt";
+import {
+  BROCHURE_PACKAGES,
+  PACKAGES_PDF_URL,
+  type BrochureCard,
+  type BrochureRow,
+} from "@/data/packages-brochure";
+import { btnHeroOutlineClass, btnPetalClass } from "@/lib/button-classes";
 
-const PDF_URL = "/packages.pdf";
-const ZOOM_MIN = 0.6;
-const ZOOM_MAX = 2.5;
-const ZOOM_STEP = 0.25;
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-async function loadPdfJs() {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-  return pdfjs;
-}
-
-function IconBtn({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
+function Photo({ card }: { card: BrochureCard }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 bg-white text-black transition hover:border-[var(--color-gold)] disabled:cursor-not-allowed disabled:opacity-35"
-    >
-      {children}
-    </button>
+    // Small files made for this viewer, so they skip the image optimizer
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/brochure/${card.file}.webp`}
+      alt={card.alt}
+      width={card.width}
+      height={card.height}
+      loading="lazy"
+      decoding="async"
+      className="leaf-shape h-auto w-full bg-sage"
+    />
   );
 }
 
-function PackagesPdfModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const titleId = useId();
+/** Photos side by side at one shared height, each as wide as its own shape needs. */
+function Row({ row }: { row: BrochureRow }) {
+  const ratios = row.cards.map((c) => c.width / c.height);
+  const total = ratios.reduce((a, b) => a + b, 0);
+  const sideText = Boolean(row.text);
+  // The photos are small, so rows of one or two stop growing sooner
+  const maxHeight = row.cards.length > 2 ? 37 : 27;
+
+  return (
+    <section className={sideText ? "grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr] lg:gap-12" : ""}>
+      {row.title ? (
+        <div className={sideText ? "" : "mb-5"}>
+          <h4 className="font-display text-2xl text-leaf sm:text-3xl">{row.title}</h4>
+          {row.text ? <p className="mt-3 leading-relaxed text-ink-soft">{row.text}</p> : null}
+        </div>
+      ) : null}
+      <div
+        className={`flex flex-col gap-8 sm:gap-6 ${
+          row.cards.length > 3 ? "sm:grid sm:grid-cols-2 lg:flex lg:flex-row" : "sm:flex-row"
+        }`}
+        style={{ maxWidth: `${total * maxHeight + (row.cards.length - 1) * 1.5}rem` }}
+      >
+        {row.cards.map((card, i) => (
+          <figure key={card.file} className="min-w-0 sm:basis-0" style={{ flexGrow: ratios[i] }}>
+            <Photo card={card} />
+            {card.label || card.text ? (
+              <figcaption className="mt-4">
+                {card.label ? <h4 className="font-display text-2xl text-leaf">{card.label}</h4> : null}
+                {card.text ? (
+                  <p className={`${card.label ? "mt-2" : ""} max-w-[52ch] leading-relaxed text-ink-soft`}>{card.text}</p>
+                ) : null}
+                {card.note ? <p className="mt-2 font-semibold text-leaf">{card.note}</p> : null}
+              </figcaption>
+            ) : null}
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PackagesLookbook({ onClose, onEnquire }: { onClose: () => void; onEnquire: () => void }) {
+  const id = useId();
+  const reduceMotion = useReducedMotion();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [pages, setPages] = useState<string[]>([]);
-  const [pageIndex, setPageIndex] = useState(0);
-  const [zoom, setZoom] = useState(1);
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [index, setIndex] = useState(0);
+
+  const active = BROCHURE_PACKAGES[index];
+  const next = BROCHURE_PACKAGES[index + 1];
+
+  const show = useCallback((i: number) => {
+    setIndex(i);
+    scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") setPageIndex((i) => Math.min(i + 1, Math.max(pages.length - 1, 0)));
-      if (e.key === "ArrowLeft") setPageIndex((i) => Math.max(i - 1, 0));
-      if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP));
-      if (e.key === "-") setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP));
-    };
-    document.addEventListener("keydown", onKey);
+    const opener = document.activeElement as HTMLElement | null;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    queueMicrotask(() => closeRef.current?.focus());
+    closeRef.current?.focus({ preventScroll: true });
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const items = [
+        ...dialogRef.current.querySelectorAll<HTMLElement>("a[href], button, [tabindex]"),
+      ].filter((el) => el.tabIndex >= 0 && el.getClientRects().length);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      opener?.focus({ preventScroll: true });
     };
-  }, [open, onClose, pages.length]);
+  }, [onClose]);
 
-  useEffect(() => {
-    if (!open) return;
-    if (pages.length) return;
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const to = (index + step + BROCHURE_PACKAGES.length) % BROCHURE_PACKAGES.length;
+    show(to);
+    tabRefs.current[to]?.focus();
+  };
 
-    let cancelled = false;
-    let loadingTask: { destroy: () => Promise<void> } | null = null;
-
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const pdfjs = await loadPdfJs();
-        const task = pdfjs.getDocument({ url: PDF_URL, withCredentials: false });
-        loadingTask = task;
-        const pdf = await task.promise;
-        if (cancelled) return;
-
-        const total = pdf.numPages;
-        const next: string[] = [];
-
-        for (let i = 1; i <= total; i++) {
-          if (cancelled) return;
-          const page = await pdf.getPage(i);
-          const base = page.getViewport({ scale: 1 });
-          const scale = Math.min(1.6, 1400 / base.width);
-          const viewport = page.getViewport({ scale });
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.floor(viewport.width);
-          canvas.height = Math.floor(viewport.height);
-          const ctx = canvas.getContext("2d");
-          if (!ctx) throw new Error("Canvas unavailable");
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-          next.push(canvas.toDataURL("image/jpeg", 0.88));
-          setProgress({ done: i, total });
-        }
-
-        if (cancelled) return;
-        setPages(next);
-        setPageIndex(0);
-        setZoom(1);
-      } catch (err) {
-        console.error(err);
-        if (!cancelled) setError("We couldn’t open the packages brochure. Please try again.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      void loadingTask?.destroy();
-    };
-  }, [open, pages.length]);
-
-  useEffect(() => {
-    if (!open) return;
-    stageRef.current?.scrollTo({ top: 0, left: 0 });
-  }, [pageIndex, open]);
-
-  const pageCount = pages.length;
-  const canPrev = pageIndex > 0;
-  const canNext = pageIndex < pageCount - 1;
-  const zoomLabel = `${Math.round(zoom * 100)}%`;
-
-  if (typeof document === "undefined") return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {open ? (
-        <motion.div
-          role="presentation"
-          className="fixed inset-0 z-[220] flex flex-col bg-[#1a1814]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <header className="relative z-10 flex shrink-0 flex-col gap-3 border-b border-white/10 bg-[#141210] px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <div className="min-w-0">
-              <p id={titleId} className="truncate text-sm font-semibold text-white">
-                Packages brochure
-              </p>
-              <p className="text-xs text-white/50">
-                {pageCount ? `Page ${pageIndex + 1} of ${pageCount}` : "Loading…"}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <IconBtn
-                label="Previous page"
-                onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
-                disabled={!canPrev}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M15 6l-6 6 6 6" />
-                </svg>
-              </IconBtn>
-              <IconBtn
-                label="Next page"
-                onClick={() => setPageIndex((i) => Math.min(pageCount - 1, i + 1))}
-                disabled={!canNext}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
-              </IconBtn>
-
-              <span className="mx-0.5 hidden h-6 w-px bg-white/15 sm:block" aria-hidden />
-
-              <IconBtn
-                label="Zoom out"
-                onClick={() => setZoom((z) => Math.max(ZOOM_MIN, Math.round((z - ZOOM_STEP) * 100) / 100))}
-                disabled={zoom <= ZOOM_MIN}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M8 11h6M21 21l-4.3-4.3" />
-                </svg>
-              </IconBtn>
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                className="min-w-[3.75rem] border border-black/15 bg-white px-2 py-2 text-xs font-semibold tabular-nums text-black"
-                title="Reset zoom"
-              >
-                {zoomLabel}
-              </button>
-              <IconBtn
-                label="Zoom in"
-                onClick={() => setZoom((z) => Math.min(ZOOM_MAX, Math.round((z + ZOOM_STEP) * 100) / 100))}
-                disabled={zoom >= ZOOM_MAX}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M11 8v6M8 11h6M21 21l-4.3-4.3" />
-                </svg>
-              </IconBtn>
-
-              <a
-                href={PDF_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${btnSecondaryClass} hidden px-4 sm:inline-flex`}
-              >
-                Open PDF
-              </a>
-
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={onClose}
-                className="inline-flex h-10 items-center justify-center border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition hover:bg-white/10"
-                aria-label="Close brochure"
-              >
-                Close
-              </button>
-            </div>
-          </header>
-
+  return (
+    <motion.div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`${id}-title`}
+      className="fixed inset-0 z-[220] flex flex-col bg-white text-ink"
+      initial={reduceMotion ? { opacity: 0 } : { y: "100%" }}
+      animate={reduceMotion ? { opacity: 1 } : { y: 0 }}
+      exit={reduceMotion ? { opacity: 0 } : { y: "100%" }}
+      transition={{ duration: 0.5, ease: EASE }}
+    >
+      <header className="gutter relative z-10 shrink-0 border-b border-ink/10 bg-white pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-3 lg:grid-cols-[1fr_auto_1fr]">
+          <h2 id={`${id}-title`} className="font-display text-2xl text-leaf">
+            Wedding packages
+          </h2>
           <div
-            ref={stageRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="relative min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6"
+            role="tablist"
+            aria-label="Choose a package"
+            onKeyDown={onTabKey}
+            className="leaf-shape order-last col-span-full grid grid-cols-3 bg-sage/60 p-1 lg:order-none lg:col-span-1"
           >
-            {error ? (
-              <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
-                <p className="text-sm text-red-300">{error}</p>
-                <a href={PDF_URL} target="_blank" rel="noopener noreferrer" className={btnPrimaryClass}>
-                  Open PDF instead
-                </a>
-              </div>
-            ) : loading || !pages.length ? (
-              <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
-                <div className="h-1.5 w-48 overflow-hidden bg-white/10">
-                  <div
-                    className="h-full bg-[var(--color-gold)] transition-[width] duration-300"
-                    style={{
-                      width:
-                        progress.total > 0
-                          ? `${Math.round((progress.done / progress.total) * 100)}%`
-                          : "14%",
-                    }}
+            {BROCHURE_PACKAGES.map((p, i) => (
+              <button
+                key={p.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${id}-tab-${p.id}`}
+                aria-selected={i === index}
+                aria-controls={`${id}-panel`}
+                tabIndex={i === index ? 0 : -1}
+                onClick={() => show(i)}
+                className={`relative min-h-11 whitespace-nowrap px-2 text-[0.9375rem] font-semibold transition-colors sm:px-6 ${
+                  i === index ? "text-white" : "text-leaf hover:text-ink"
+                }`}
+              >
+                {i === index ? (
+                  <motion.span
+                    layoutId={reduceMotion ? undefined : `${id}-pill`}
+                    className="leaf-shape absolute inset-0 bg-leaf"
+                    transition={{ duration: 0.35, ease: EASE }}
                   />
-                </div>
-                <p className="text-sm text-white/60">
-                  {progress.total > 0
-                    ? `Preparing page ${progress.done} of ${progress.total}…`
-                    : "Opening packages brochure…"}
-                </p>
-              </div>
-            ) : (
-              <div className="mx-auto flex justify-center">
-                <div
-                  style={{
-                    transform: `scale(${zoom})`,
-                    transformOrigin: "top center",
-                    paddingBottom: zoom > 1 ? `${(zoom - 1) * 40}vh` : undefined,
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={pages[pageIndex]}
-                    alt={`Packages brochure page ${pageIndex + 1}`}
-                    className="mx-auto max-w-[min(100%,920px)] select-none shadow-[0_24px_80px_rgba(0,0,0,0.45)]"
-                    draggable={false}
-                  />
-                </div>
-              </div>
-            )}
+                ) : null}
+                <span className="relative">{p.price}</span>
+              </button>
+            ))}
           </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close packages"
+            className="leaf-shape inline-flex h-11 w-11 items-center justify-center justify-self-end bg-leaf text-white transition-colors hover:bg-leaf-light"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      </header>
 
-          <p className="shrink-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 text-center text-[11px] text-white/40 sm:hidden">
-            Pinch-scroll to explore · use zoom controls above · swipe pages with arrows
-          </p>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>,
-    document.body,
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${active.id}`}>
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: EASE }}
+          >
+            <div className="gutter relative overflow-hidden bg-leaf text-white">
+              <div className="relative z-10 mx-auto max-w-[1200px] pb-40 pt-10 sm:py-16">
+                <h3 className="font-display text-[clamp(3rem,8vw,6rem)] leading-none">{active.price}</h3>
+                <p className="mt-4 text-lg text-white/85">{active.groups.map((g) => g.title).join(", ")}</p>
+              </div>
+              <Lily className="absolute -right-4 bottom-0 w-[15rem] bg-petal sm:right-[4vw] sm:w-[min(38vw,24rem)]" />
+            </div>
+
+            <div className="gutter">
+              <div className="mx-auto flex max-w-[1200px] flex-col gap-20 py-12 sm:gap-28 sm:py-20">
+                {active.groups.map((group) => (
+                  <section key={group.title}>
+                    <h3 className="font-display text-[clamp(2.1rem,4vw,3.25rem)] leading-tight text-leaf">{group.title}</h3>
+                    {group.intro ? (
+                      <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-ink-soft">{group.intro}</p>
+                    ) : null}
+                    <div className="mt-8 flex flex-col gap-14 sm:mt-10 sm:gap-20">
+                      {group.rows.map((row) => (
+                        <Row key={row.cards[0].file} row={row} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="gutter bg-leaf pb-[env(safe-area-inset-bottom)] text-white">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-6 py-10 sm:py-14 lg:flex-row lg:items-center lg:justify-between">
+            <p className="font-display text-3xl sm:text-4xl">Like the {active.price} package?</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <button type="button" onClick={onEnquire} className={btnPetalClass}>
+                Plan your event
+              </button>
+              {next ? (
+                <button type="button" onClick={() => show(index + 1)} className={btnHeroOutlineClass}>
+                  See the {next.price} package
+                </button>
+              ) : null}
+              <a href={PACKAGES_PDF_URL} target="_blank" rel="noopener noreferrer" className={btnHeroOutlineClass}>
+                Open the PDF
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
 export function PackagesBrochureLink() {
   const [open, setOpen] = useState(false);
+  const enquireRef = useRef(false);
 
-  const openModal = useCallback(() => setOpen(true), []);
   const closeModal = useCallback(() => setOpen(false), []);
+  const enquire = useCallback(() => {
+    enquireRef.current = true;
+    setOpen(false);
+  }, []);
+
+  // Scroll once the viewer has gone and the page can move again
+  const onClosed = () => {
+    if (!enquireRef.current) return;
+    enquireRef.current = false;
+    document.getElementById("enquiry")?.scrollIntoView();
+  };
 
   return (
     <>
-      <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:items-center md:items-start">
-        <button type="button" onClick={openModal} className={btnPrimaryClass}>
-          View packages brochure
-        </button>
-      </div>
-
-      <PackagesPdfModal open={open} onClose={closeModal} />
+      <button type="button" onClick={() => setOpen(true)} className={btnPetalClass}>
+        View packages brochure
+      </button>
+      {createPortal(
+        <AnimatePresence onExitComplete={onClosed}>
+          {open ? <PackagesLookbook onClose={closeModal} onEnquire={enquire} /> : null}
+        </AnimatePresence>,
+        document.body,
+      )}
     </>
   );
 }

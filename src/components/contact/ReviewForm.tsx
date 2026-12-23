@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { motion } from "framer-motion";
 import { btnPrimaryClass } from "@/lib/button-classes";
+import { errorClass, fieldClass, labelClass } from "@/lib/field-classes";
 
 type FieldErrors = {
   name?: string;
@@ -10,29 +10,8 @@ type FieldErrors = {
   rating?: string;
 };
 
-function fieldClass(invalid?: boolean, hasValue?: boolean) {
-  return [
-    "w-full appearance-none border bg-white px-4 py-3 text-sm text-black outline-none transition focus:ring-1",
-    invalid
-      ? "border-red-400 focus:border-red-400 focus:ring-red-300/50"
-      : "border-black/12 focus:border-[var(--color-gold)] focus:ring-[var(--color-gold)]/35",
-    hasValue ? "text-black" : "text-black/40",
-  ].join(" ");
-}
-
-function FieldLabel({
-  children,
-  required,
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) {
-  return (
-    <label className="mb-2 block text-sm font-semibold text-black">
-      {children}
-      {required ? <span className="ml-1 text-[var(--color-gold)]">*</span> : null}
-    </label>
-  );
+function Required() {
+  return <span className="ml-1 text-rose">*</span>;
 }
 
 export function ReviewForm() {
@@ -96,30 +75,23 @@ export function ReviewForm() {
   }, [validate, name, message, rating]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.5 }}
-      className="mt-8 sm:mt-10"
-    >
-      <div className="bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.38em] text-[var(--color-gold)] sm:text-sm">
-          Share your experience
-        </p>
-        <h3 className="mt-3 font-[family-name:var(--font-display)] text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.15] text-[var(--color-cream)]">
+    <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+      <div>
+        <h2 className="font-display text-[clamp(2.25rem,4.6vw,4rem)] leading-[1.06]">
           Leave a review
-        </h3>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-muted)] sm:text-base">
+        </h2>
+        <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-ink-soft">
           We’d love to hear from you. Reviews are checked before they appear on the site.
         </p>
+      </div>
 
+      <div>
         {success ? (
-          <div className="mt-8 border border-[var(--color-gold)]/35 bg-[var(--color-surface-raised)] px-4 py-5 sm:px-5">
-            <p className="font-[family-name:var(--font-display)] text-xl font-semibold text-black">
+          <div className="leaf-shape-lg bg-petal px-7 py-9 sm:p-10">
+            <p className="font-display text-3xl">
               Thank you for your review
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+            <p className="mt-2 leading-relaxed text-ink/85">
               Your message was submitted and is pending approval. Once approved, it may appear in
               our Kind words section.
             </p>
@@ -136,7 +108,6 @@ export function ReviewForm() {
           </div>
         ) : (
           <form
-            className="mt-8"
             onSubmit={(e) => {
               e.preventDefault();
               void handleSubmit();
@@ -145,7 +116,10 @@ export function ReviewForm() {
           >
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <FieldLabel required>Name</FieldLabel>
+                <label htmlFor="review-name" className={labelClass}>
+                  Name
+                  <Required />
+                </label>
                 <input
                   id="review-name"
                   value={name}
@@ -156,15 +130,18 @@ export function ReviewForm() {
                   }}
                   placeholder="Your name"
                   autoComplete="name"
-                  className={fieldClass(Boolean(errors.name), Boolean(name))}
+                  className={fieldClass(Boolean(errors.name))}
                   aria-invalid={Boolean(errors.name) || undefined}
                 />
-                {errors.name ? <p className="mt-2 text-sm text-red-600">{errors.name}</p> : null}
+                {errors.name ? <p className={errorClass}>{errors.name}</p> : null}
               </div>
 
               <div>
-                <FieldLabel required>Rating</FieldLabel>
-                <div className="flex min-h-[46px] items-center gap-0.5" role="radiogroup" aria-label="Star rating">
+                <p className={labelClass} aria-hidden>
+                  Rating
+                  <Required />
+                </p>
+                <div className="flex min-h-[52px] items-center" role="radiogroup" aria-label="Star rating">
                   {Array.from({ length: 5 }, (_, i) => {
                     const value = i + 1;
                     const active = value <= (hoverRating || rating);
@@ -182,14 +159,14 @@ export function ReviewForm() {
                           setErrors((prev) => ({ ...prev, rating: undefined }));
                           setFormError(null);
                         }}
-                        className="p-1 transition hover:opacity-90"
+                        className="p-2 first:-ml-2"
                       >
                         <svg
-                          width="26"
-                          height="26"
+                          width="30"
+                          height="30"
                           viewBox="0 0 24 24"
                           aria-hidden
-                          className={active ? "text-[var(--color-gold)]" : "text-black/15"}
+                          className={active ? "text-leaf" : "text-ink/20"}
                         >
                           <path
                             fill="currentColor"
@@ -200,12 +177,15 @@ export function ReviewForm() {
                     );
                   })}
                 </div>
-                {errors.rating ? <p className="mt-2 text-sm text-red-600">{errors.rating}</p> : null}
+                {errors.rating ? <p className={errorClass}>{errors.rating}</p> : null}
               </div>
             </div>
 
             <div className="mt-6">
-              <FieldLabel required>Your review</FieldLabel>
+              <label htmlFor="review-message" className={labelClass}>
+                Your review
+                <Required />
+              </label>
               <textarea
                 id="review-message"
                 value={message}
@@ -216,25 +196,23 @@ export function ReviewForm() {
                 }}
                 rows={4}
                 placeholder="Tell us about your experience with Kamellia"
-                className={[fieldClass(Boolean(errors.message), Boolean(message)), "resize-y"].join(
-                  " ",
-                )}
+                className={`${fieldClass(Boolean(errors.message))} resize-y`}
                 aria-invalid={Boolean(errors.message) || undefined}
               />
               {errors.message ? (
-                <p className="mt-2 text-sm text-red-600">{errors.message}</p>
+                <p className={errorClass}>{errors.message}</p>
               ) : null}
             </div>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              {formError ? <p className="text-sm text-red-600 sm:mr-auto">{formError}</p> : null}
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <button type="submit" disabled={submitting} className={btnPrimaryClass}>
                 {submitting ? "Submitting…" : "Submit review"}
               </button>
+              {formError ? <p className="text-sm font-medium text-rose">{formError}</p> : null}
             </div>
           </form>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

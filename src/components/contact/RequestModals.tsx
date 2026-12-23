@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { Lily } from "@/components/BrandArt";
 import { btnPrimaryClass, btnSecondaryClass } from "@/lib/button-classes";
 
 type ConfirmModalProps = {
@@ -54,7 +55,7 @@ export function RequestConfirmModal({
           <button
             type="button"
             aria-label="Cancel"
-            className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-leaf/85"
             onClick={() => {
               if (!loading) onCancel();
             }}
@@ -63,26 +64,24 @@ export function RequestConfirmModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative z-[201] w-full max-w-md border border-black/10 bg-white p-6 shadow-xl sm:p-8"
+            className="relative z-[201] w-full max-w-md leaf-shape-lg bg-white p-8 sm:p-10"
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.22 }}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--color-gold)]">
-              Confirm
-            </p>
+            <Lily className="-mt-2 mb-6 w-32 bg-leaf" />
             <h2
               id={titleId}
-              className="mt-3 font-[family-name:var(--font-display)] text-2xl font-semibold text-black"
+              className="font-display text-3xl leading-tight"
             >
               Send this request to Kamellia?
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
+            <p className="mt-3 leading-relaxed text-ink-soft">
               We’ll send your details to our studio. A member of the team will be in touch to
               finalise everything with you.
             </p>
-            {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+            {error ? <p className="mt-4 text-sm font-medium text-rose">{error}</p> : null}
             <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 type="button"
@@ -147,31 +146,29 @@ export function RequestSuccessModal({ open, onDone }: SuccessModalProps) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-leaf/85" />
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative z-[201] w-full max-w-md border border-black/10 bg-white p-6 shadow-xl sm:p-8"
+            className="relative z-[201] w-full max-w-md leaf-shape-lg bg-white p-8 sm:p-10"
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.22 }}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--color-gold)]">
-              Request received
-            </p>
+            <Lily className="-mt-2 mb-6 w-32 bg-leaf" />
             <h2
               id={titleId}
-              className="mt-3 font-[family-name:var(--font-display)] text-2xl font-semibold text-black"
+              className="font-display text-3xl leading-tight"
             >
               Thank you — we’ve got your request
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
+            <p className="mt-3 leading-relaxed text-ink-soft">
               A member of our studio will contact you within 48 hours to finalise the details of
               your floral styling.
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
+            <p className="mt-3 leading-relaxed text-ink-soft">
               Please keep your phone nearby so we can reach you easily.
             </p>
             <div className="mt-8 flex justify-end">

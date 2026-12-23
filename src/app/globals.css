@@ -1,30 +1,93 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  /* Light theme tokens */
+  --font-display: var(--font-gilda), ui-serif, Georgia, serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  /* Palette taken from the studio's own work: leaf walls, crimson roses, blush petals */
+  --color-leaf: #12342a;
+  --color-leaf-light: #1d4a3c;
+  /* Light hero background */
+  --color-sage: #d3dfcc;
+  --color-petal: #f7dcd8;
+  --color-petal-soft: #fcf1ef;
+  --color-rose: #a8123c;
+  --color-rose-dark: #860c2e;
+  --color-ink: #1b2420;
+  --color-ink-soft: #55605a;
+
+  /* Names used across the older components, mapped onto the palette above */
   --color-surface: #ffffff;
-  --color-surface-raised: #fbfaf7;
+  --color-surface-raised: var(--color-petal-soft);
   --color-surface-card: #ffffff;
-  --color-gold: #c9a962;
-  --color-gold-soft: #d4bc7a;
-  /* "cream" is the primary text color token in this codebase */
-  --color-cream: #171717;
-  --color-muted: #5f5b54;
+  --color-gold: var(--color-rose);
+  --color-gold-soft: var(--color-rose-dark);
+  --color-cream: var(--color-ink);
+  --color-muted: var(--color-ink-soft);
+
+  /* Two opposite corners rounded, like a leaf */
+  --radius-leaf: 1.125rem;
+  --radius-leaf-lg: clamp(2.5rem, 6vw, 5.5rem);
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
 }
 
 body {
   font-family: var(--font-sans);
-  color: var(--color-cream);
-  background-color: var(--color-surface);
+  color: var(--color-ink);
+  background-color: #ffffff;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-rose);
+  outline-offset: 3px;
+}
+
+.bg-leaf :focus-visible {
+  outline-color: var(--color-petal);
 }
 
 ::selection {
-  background-color: rgba(201, 169, 98, 0.45);
-  color: #171717;
+  background-color: var(--color-petal);
+  color: var(--color-ink);
+}
+
+@utility leaf-shape {
+  border-radius: var(--radius-leaf) 0 var(--radius-leaf) 0;
+}
+
+@utility leaf-shape-lg {
+  border-radius: var(--radius-leaf-lg) 0 var(--radius-leaf-lg) 0;
+}
+
+@utility gutter {
+  padding-inline: max(1.25rem, 4.5vw);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
 }

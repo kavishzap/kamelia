@@ -25,7 +25,7 @@ The homepage presents services, a photo portfolio, a TikTok video gallery, brand
 | Motion | Framer Motion 12 |
 | PDF | jsPDF 3 |
 | Language | TypeScript 5 |
-| Fonts | Cormorant Garamond + DM Sans (Google Fonts) |
+| Fonts | Gilda Display + Figtree (Google Fonts) |
 
 ## Getting started
 

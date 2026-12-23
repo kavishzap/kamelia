@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { FillImage } from "@/components/FillImage";
 import { ScrollSection } from "@/components/ScrollSection";
 import { EVENT_TYPES } from "@/data/event-questionnaire";
@@ -52,77 +49,65 @@ function contactHref(eventType: EventType) {
 
 export function PackagesSection() {
   return (
-    <ScrollSection
-      id="occasions"
-      className="relative scroll-mt-24 bg-[var(--color-surface)] px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
-    >
-      <div className="mx-auto max-w-[1400px]">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.55 }}
-          className="mx-auto max-w-xl text-center"
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.38em] text-[var(--color-gold)] sm:text-sm">
-            Tell us your occasion
-          </p>
-          <h2 className="mt-4 font-[family-name:var(--font-display)] text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.1] text-[var(--color-cream)]">
-            We design, deliver, and install
-          </h2>
-          <p className="mt-5 text-pretty leading-relaxed text-[var(--color-muted)]">
-            Choose an occasion to start your brief. Our studio handles design, delivery, and
-            installation from first stem to final place.
-          </p>
-        </motion.div>
-
-        {/* Mobile: featured wedding + 2x2. Desktop: five equal columns. */}
-        <div className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-3 lg:grid-cols-5 lg:gap-5">
-          {arrangementTiles.map((tile, i) => {
-            const featuredMobile = i === 0;
-            return (
-              <motion.div
-                key={tile.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.6,
-                  ease: [0.22, 1, 0.36, 1],
-                  delay: 0.05 * i,
-                }}
-                className={featuredMobile ? "col-span-2 lg:col-span-1" : undefined}
-              >
-                <Link
-                  href={contactHref(tile.eventType)}
-                  className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
-                >
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[var(--color-surface-raised)]">
-                    <FillImage
-                      src={tile.src}
-                      alt={tile.alt}
-                      fill
-                      loading="lazy"
-                      sizes="(min-width: 1024px) 18vw, (min-width: 640px) 45vw, 92vw"
-                      className="object-cover transition duration-700 ease-out group-hover:scale-[1.03]"
-                    />
-                    {/* Title bar: mobile only */}
-                    <div className="absolute inset-x-0 bottom-0 bg-black/80 px-3 py-3 lg:hidden">
-                      <span className="font-[family-name:var(--font-display)] text-sm font-semibold tracking-wide text-white">
-                        {tile.title}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Caption: desktop only */}
-                  <p className="mt-3 hidden font-[family-name:var(--font-display)] text-[0.95rem] font-semibold tracking-wide text-[var(--color-cream)] lg:block">
-                    {tile.title}
-                  </p>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
+    <ScrollSection id="occasions" className="bg-white lg:pb-12">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
+        <h2 className="font-display text-[clamp(2.25rem,4.6vw,4rem)] leading-[1.06]">
+          We design, deliver, and install
+        </h2>
+        <p className="max-w-[52ch] text-lg leading-relaxed text-ink-soft">
+          Choose an occasion to start your brief. Our studio handles design, delivery, and
+          installation from first stem to final place.
+        </p>
       </div>
+
+      {/* Phones: wedding first, then 2x2. Desktop: a row where the hovered occasion opens up. */}
+      <ul className="mt-10 grid grid-cols-2 gap-3 lg:mt-14 lg:flex lg:h-[540px] lg:gap-4">
+        {arrangementTiles.map((tile, i) => (
+          <li
+            key={tile.title}
+            className={`lg:min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-500 lg:ease-out lg:focus-within:grow-[2.2] lg:hover:grow-[2.2] ${
+              i === 0 ? "col-span-2 lg:grow-[1.5]" : ""
+            }`}
+          >
+            <Link
+              href={contactHref(tile.eventType)}
+              className={`group relative block overflow-hidden bg-leaf lg:h-full ${
+                i === 0
+                  ? "aspect-[4/3] rounded-tl-[var(--radius-leaf-lg)] lg:aspect-auto"
+                  : "aspect-[4/5] lg:aspect-auto"
+              } ${i === arrangementTiles.length - 1 ? "rounded-br-[var(--radius-leaf-lg)]" : ""}`}
+            >
+              <FillImage
+                src={tile.src}
+                alt={tile.alt}
+                fill
+                loading="lazy"
+                sizes="(min-width: 1024px) 40vw, (min-width: 640px) 50vw, 92vw"
+                className="object-cover"
+              />
+              <span
+                className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent"
+                aria-hidden
+              />
+              <span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-2 text-white lg:inset-x-5 lg:bottom-5">
+                <span className="font-display text-xl leading-tight sm:text-2xl lg:text-[1.75rem]">
+                  {tile.title}
+                </span>
+                <svg
+                  className="mb-1 h-5 w-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  aria-hidden
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </ScrollSection>
   );
 }

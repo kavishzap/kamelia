@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <SiteLoader>
-      <main className="min-h-screen snap-y snap-proximity bg-[var(--color-surface)]">
+      <main className="min-h-screen bg-white">
         <Navbar />
         <HeroScroll />
         <PackagesSection />
