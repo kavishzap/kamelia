@@ -9,11 +9,11 @@ type SiteLoaderProps = {
 };
 
 export function SiteLoader({ children }: SiteLoaderProps) {
-  const { isReady, progress, showSplash } = useInitialLoad();
+  const { isReady, showSplash } = useInitialLoad();
 
   return (
     <>
-      <AnimatePresence>{showSplash ? <SplashScreen key="splash" progress={progress} /> : null}</AnimatePresence>
+      <AnimatePresence>{showSplash ? <SplashScreen key="splash" /> : null}</AnimatePresence>
 
       <motion.div
         initial={false}

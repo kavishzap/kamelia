@@ -2,23 +2,24 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Lily } from "@/components/BrandArt";
 import type { Review } from "@/data/reviews";
 
-const AUTO_MS = 2000;
+const AUTO_MS = 6000;
 
 function StarRow({ rating }: { rating: number }) {
   return (
-    <div className="flex justify-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+    <div className="flex gap-1" aria-label={`${rating} out of 5 stars`}>
       {Array.from({ length: 5 }, (_, i) => {
         const filled = i < rating;
         return (
           <svg
             key={i}
-            width="14"
-            height="14"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             aria-hidden
-            className={filled ? "text-[var(--color-gold)]" : "text-black/15"}
+            className={filled ? "text-leaf" : "text-ink/20"}
           >
             <path
               fill="currentColor"
@@ -33,15 +34,28 @@ function StarRow({ rating }: { rating: number }) {
 
 function ReviewCard({ review }: { review: Review }) {
   return (
-    <article className="mx-auto flex w-full max-w-xl flex-col border border-black/8 bg-[var(--color-surface-raised)] px-5 py-6 text-center sm:px-8 sm:py-8">
+    <figure>
       <StarRow rating={review.rating} />
-      <p className="mt-4 text-sm leading-relaxed text-[var(--color-muted)] sm:text-base">
+      <blockquote className="mt-6 max-w-[34ch] whitespace-pre-line font-display text-[clamp(1.5rem,3vw,2.5rem)] leading-[1.25] [overflow-wrap:anywhere]">
         “{review.message}”
-      </p>
-      <p className="mt-5 font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--color-cream)]">
-        {review.name}
-      </p>
-    </article>
+      </blockquote>
+      <figcaption className="mt-6 text-lg font-semibold">{review.name}</figcaption>
+    </figure>
+  );
+}
+
+function ArrowButton({ label, path, onClick }: { label: string; path: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="leaf-shape inline-flex h-12 w-12 items-center justify-center border border-ink/40 transition-colors hover:border-leaf hover:bg-leaf hover:text-white"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+        <path d={path} />
+      </svg>
+    </button>
   );
 }
 
@@ -81,54 +95,34 @@ function ReviewsTrack({ reviews }: { reviews: Review[] }) {
   const review = reviews[index];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.5 }}
-      className="mb-10 sm:mb-12"
+    <section
+      className="gutter relative overflow-hidden border-t border-ink/10 bg-white py-16 sm:py-20 lg:py-24"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
       onTouchEnd={() => {
         window.setTimeout(() => setPaused(false), 2000);
       }}
     >
-      <div className="flex items-end justify-between gap-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.38em] text-[var(--color-gold)] sm:text-sm">
-          Kind words
-        </p>
-        {len > 1 ? (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="Previous review"
-              onClick={() => go(-1)}
-              className="inline-flex h-9 w-9 items-center justify-center border border-black/15 bg-white text-black transition hover:border-[var(--color-gold)]"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M15 6l-6 6 6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              aria-label="Next review"
-              onClick={() => go(1)}
-              className="inline-flex h-9 w-9 items-center justify-center border border-black/15 bg-white text-black transition hover:border-[var(--color-gold)]"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
-          </div>
-        ) : null}
-      </div>
+      <Lily className="absolute -right-[6vw] bottom-0 hidden w-[44vw] max-w-[640px] bg-leaf lg:block" />
+      <div className="relative mx-auto max-w-[1400px]">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-display text-2xl">Kind words</h2>
+          {len > 1 ? (
+            <div className="flex gap-3">
+              <ArrowButton label="Previous review" path="M15 6l-6 6 6 6" onClick={() => go(-1)} />
+              <ArrowButton label="Next review" path="M9 6l6 6-6 6" onClick={() => go(1)} />
+            </div>
+          ) : null}
+        </div>
 
-      <div
-        className="relative mt-5 overflow-hidden"
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="Client reviews"
-        aria-live="polite"
-      >
+        <div
+          className="mt-8 lg:min-h-[260px]"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Client reviews"
+          aria-live="polite"
+        >
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.div
             key={review.id}
@@ -146,7 +140,7 @@ function ReviewsTrack({ reviews }: { reviews: Review[] }) {
               else if (info.offset.x > 56 || info.velocity.x > 400) go(-1);
               window.setTimeout(() => setPaused(false), 2000);
             }}
-            className="mx-auto w-full max-w-xl cursor-default touch-pan-y"
+            className="cursor-default touch-pan-y"
           >
             <ReviewCard review={review} />
           </motion.div>
@@ -154,7 +148,7 @@ function ReviewsTrack({ reviews }: { reviews: Review[] }) {
       </div>
 
       {len > 1 ? (
-        <div className="mt-4 flex items-center justify-center gap-2">
+        <div className="-ml-2 mt-6 flex items-center">
           {reviews.map((item, i) => (
             <button
               key={item.id}
@@ -162,15 +156,19 @@ function ReviewsTrack({ reviews }: { reviews: Review[] }) {
               aria-label={`Go to review ${i + 1}`}
               aria-current={i === index}
               onClick={() => goTo(i, i > index ? 1 : -1)}
-              className={[
-                "h-1.5 transition-all",
-                i === index ? "w-6 bg-[var(--color-gold)]" : "w-1.5 bg-black/20 hover:bg-black/35",
-              ].join(" ")}
-            />
+              className="group p-2"
+            >
+              <span
+                className={`block h-2 rounded-full transition-all ${
+                  i === index ? "w-7 bg-leaf" : "w-2 bg-ink/40 group-hover:bg-ink"
+                }`}
+              />
+            </button>
           ))}
         </div>
       ) : null}
-    </motion.div>
+      </div>
+    </section>
   );
 }
 

@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { tiktokGalleryItems } from "@/data/tiktok-gallery";
-import { ScrollSection } from "@/components/ScrollSection";
 import { TikTokGalleryModal } from "@/components/gallery/TikTokGalleryModal";
 import type { TikTokOEmbedResult } from "@/components/gallery/tiktok-types";
 
@@ -17,80 +15,72 @@ async function fetchOembed(url: string): Promise<TikTokOEmbedResult | null> {
   }
 }
 
-function Thumb({
-  src,
-  label,
-  className = "",
-}: {
-  src?: string;
-  label: string;
-  className?: string;
-}) {
-  const [error, setError] = useState(false);
-  const show = Boolean(src) && !error;
-
-  return (
-    <div className={`relative overflow-hidden bg-[var(--color-surface-raised)] ${className}`}>
-      {show ? (
-        // eslint-disable-next-line @next/next/no-img-element -- TikTok covers via same-origin proxy
-        <img
-          src={src}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03]"
-          onError={() => setError(true)}
-        />
-      ) : (
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-center p-4 pb-5">
-          <span className="text-center font-[family-name:var(--font-display)] text-sm font-semibold uppercase tracking-[0.18em] text-[var(--color-gold)]">
-            {label}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function VideoTile({
   label,
   src,
-  className,
+  className = "",
   onOpen,
-  index,
 }: {
   label: string;
   src?: string;
   className?: string;
   onOpen: () => void;
-  index: number;
 }) {
+  const [error, setError] = useState(false);
+
   return (
-    <motion.button
+    <button
       type="button"
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{
-        duration: 0.55,
-        ease: [0.22, 1, 0.36, 1],
-        delay: 0.04 * Math.min(index, 6),
-      }}
       onClick={onOpen}
-      className={`group relative block w-full overflow-hidden bg-[var(--color-surface-raised)] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)] ${className ?? ""}`}
+      className={`group relative block aspect-[9/16] w-full overflow-hidden bg-leaf-light ${className}`}
       aria-label={`Play ${label}`}
     >
-      <Thumb src={src} label={label} className="absolute inset-0 h-full w-full" />
-      <div
-        className="pointer-events-none absolute inset-0 bg-black/0 transition duration-500 group-hover:bg-black/20"
-        aria-hidden
-      />
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-black transition duration-300 group-hover:scale-105 sm:h-14 sm:w-14">
-          <svg className="ml-0.5 h-5 w-5 sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7L8 5z" />
-          </svg>
+      {src && !error ? (
+        // eslint-disable-next-line @next/next/no-img-element -- TikTok covers via same-origin proxy
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          onError={() => setError(true)}
+        />
+      ) : (
+        <span className="absolute inset-x-4 top-5 text-left font-display text-2xl text-petal">
+          {label}
         </span>
-      </div>
-    </motion.button>
+      )}
+      <span
+        className="leaf-shape absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center bg-white text-leaf transition-colors duration-200 group-hover:bg-petal"
+        aria-hidden
+      >
+        <svg className="ml-0.5 h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7L8 5z" />
+        </svg>
+      </span>
+    </button>
+  );
+}
+
+function RailButton({
+  label,
+  path,
+  onClick,
+}: {
+  label: string;
+  path: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="leaf-shape inline-flex h-12 w-12 items-center justify-center border border-white/45 text-white transition-colors hover:border-white hover:bg-white/10"
+    >
+      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+        <path d={path} />
+      </svg>
+    </button>
   );
 }
 
@@ -108,12 +98,15 @@ export function VideosSection() {
     }
     return initial;
   });
+  const railRef = useRef<HTMLUListElement>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const uniqueUrls = [...new Set(tiktokGalleryItems.map((item) => item.url))];
+      // Clips with a videoId already have all we need. TikTok blocks playback after too many requests.
+      const unknown = tiktokGalleryItems.filter((item) => !item.videoId);
+      const uniqueUrls = [...new Set(unknown.map((item) => item.url))];
       const metaByUrlEntries = await Promise.all(
         uniqueUrls.map(async (url) => {
           const m = await fetchOembed(url);
@@ -127,7 +120,7 @@ export function VideosSection() {
       }
       setMetaById((prev) => {
         const next = { ...prev };
-        for (const item of tiktokGalleryItems) {
+        for (const item of unknown) {
           const m = metaByUrl[item.url];
           if (m) next[item.id] = m;
         }
@@ -148,82 +141,55 @@ export function VideosSection() {
 
   if (tiktokGalleryItems.length === 0) return null;
 
-  const featured = tiktokGalleryItems[0]!;
-  const side = tiktokGalleryItems.slice(1, 3);
-  const rest = tiktokGalleryItems.slice(side.length === 2 ? 3 : 1);
+  const scrollRail = (direction: 1 | -1) => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const step = (rail.firstElementChild as HTMLElement | null)?.offsetWidth ?? 300;
+    rail.scrollBy({ left: direction * step * 2, behavior: "smooth" });
+  };
 
   return (
     <>
-    <ScrollSection
-      id="videos"
-      className="relative scroll-mt-24 bg-[var(--color-surface)] px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
-    >
-      <div className="mx-auto max-w-[1400px]">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.55 }}
-          className="mx-auto max-w-xl text-center"
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.38em] text-[var(--color-gold)] sm:text-sm">
-            Videos
-          </p>
-          <h2 className="mt-4 font-[family-name:var(--font-display)] text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.1] text-[var(--color-cream)]">
-            See our work in motion
-          </h2>
-          <p className="mt-5 text-pretty leading-relaxed text-[var(--color-muted)]">
-            Installs and celebrations, captured on TikTok.
-          </p>
-        </motion.div>
-
-        <div className="mt-8 sm:mt-10">
-          <div className="grid grid-cols-1 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:gap-4">
-            <VideoTile
-              index={0}
-              label={featured.piece ?? featured.title}
-              src={metaById[featured.id]?.thumbnailUrl ?? undefined}
-              onOpen={() => setActiveId(featured.id)}
-              className={
-                side.length === 2
-                  ? "aspect-[4/5] sm:aspect-[5/4] lg:col-span-7 lg:aspect-auto lg:min-h-[560px]"
-                  : "aspect-[4/5] sm:aspect-[5/4] lg:col-span-12 lg:min-h-[420px]"
-              }
-            />
-
-            {side.length === 2 ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:col-span-5 lg:grid-cols-1 lg:gap-4">
-                {side.map((item, i) => (
-                  <VideoTile
-                    key={item.id}
-                    index={i + 1}
-                    label={item.piece ?? item.title}
-                    src={metaById[item.id]?.thumbnailUrl ?? undefined}
-                    onOpen={() => setActiveId(item.id)}
-                    className="aspect-[4/5] lg:aspect-auto lg:min-h-[272px]"
-                  />
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          {rest.length > 0 ? (
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:mt-3 sm:gap-3 lg:mt-4 lg:grid-cols-4 lg:gap-4">
-              {rest.map((item, i) => (
-                <VideoTile
-                  key={item.id}
-                  index={i + 3}
-                  label={item.piece ?? item.title}
-                  src={metaById[item.id]?.thumbnailUrl ?? undefined}
-                  onOpen={() => setActiveId(item.id)}
-                  className="aspect-[4/5]"
-                />
-              ))}
+      <section id="videos" className="overflow-hidden bg-leaf py-16 text-white sm:py-20 lg:py-28">
+        <div className="gutter">
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div>
+              <h2 className="font-display text-[clamp(2.25rem,4.6vw,4rem)] leading-[1.06]">
+                See our work in motion
+              </h2>
+              <p className="mt-4 text-lg text-white/85">
+                Installs and celebrations, captured on TikTok.
+              </p>
             </div>
-          ) : null}
+            <div className="hidden gap-3 sm:flex">
+              <RailButton label="Previous videos" path="M15 6l-6 6 6 6" onClick={() => scrollRail(-1)} />
+              <RailButton label="Next videos" path="M9 6l6 6-6 6" onClick={() => scrollRail(1)} />
+            </div>
+          </div>
         </div>
-      </div>
-    </ScrollSection>
+
+        <ul
+          ref={railRef}
+          className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[max(1.25rem,4.5vw,calc((100vw-1400px)/2))] py-1 [scroll-padding-inline:max(1.25rem,4.5vw,calc((100vw-1400px)/2))] lg:mt-14 lg:gap-4"
+        >
+          {tiktokGalleryItems.map((item, i) => (
+            <li key={item.id} className="w-[64vw] max-w-[300px] shrink-0 snap-start">
+              <VideoTile
+                label={item.piece ?? item.title}
+                src={metaById[item.id]?.thumbnailUrl ?? undefined}
+                onOpen={() => setActiveId(item.id)}
+                className={
+                  i === 0
+                    ? "rounded-tl-[var(--radius-leaf-lg)]"
+                    : i === tiktokGalleryItems.length - 1
+                      ? "rounded-br-[var(--radius-leaf-lg)]"
+                      : ""
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <TikTokGalleryModal
         open={activeItem !== null}

@@ -94,9 +94,17 @@ export function waitForDocumentReady(timeoutMs = 3_000): Promise<void> {
 }
 
 export const CRITICAL_ASSETS = {
-  logo: "/logo_black.png",
+  logo: "/lily.webp",
   heroVideo: "/herovideo.mp4",
 } as const;
+
+/** Hero flowers for this screen size (the hero changes layout at 640px and 1024px). */
+function heroFlowers(): string[] {
+  const atLeast = (px: number) => window.matchMedia(`(min-width: ${px}px)`).matches;
+  if (atLeast(1024)) return ["/hero-backdrop.webp", "/garland-arch.webp", "/garland-slim.webp"];
+  if (atLeast(640)) return ["/hero-backdrop.webp", "/garland-slim-small.webp"];
+  return ["/garland-frame.webp"];
+}
 
 export async function runWeightedLoad(
   tasks: LoadTask[],
@@ -131,6 +139,11 @@ export function buildInitialLoadTasks(): LoadTask[] {
   return [
     { id: "fonts", weight: 20, run: () => waitForFonts() },
     { id: "logo", weight: 25, run: () => preloadImage(CRITICAL_ASSETS.logo) },
+    {
+      id: "hero-flowers",
+      weight: 25,
+      run: () => Promise.all(heroFlowers().map((src) => preloadImage(src))).then(() => undefined),
+    },
     { id: "hero-video", weight: 35, run: () => preloadVideo(CRITICAL_ASSETS.heroVideo) },
     { id: "document", weight: 20, run: () => waitForDocumentReady() },
   ];

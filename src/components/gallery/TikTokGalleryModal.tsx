@@ -63,7 +63,7 @@ export function TikTokGalleryModal({ open, item, meta, onClose }: Props) {
           <button
             type="button"
             aria-label="Close gallery"
-            className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/75"
             onClick={onClose}
           />
 
@@ -71,7 +71,7 @@ export function TikTokGalleryModal({ open, item, meta, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative z-[201] mx-auto flex w-full max-w-[min(420px,calc(100vw-2rem))] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-2xl border border-[#c9a962]/35 bg-white shadow-[0_0_0_1px_rgba(201,169,98,0.08),0_24px_80px_rgba(0,0,0,0.22)] sm:max-h-[min(calc(100dvh-3rem),calc((min(420px,100vw-2rem))*16/9+2rem))]"
+            className="relative z-[201] mx-auto flex w-full max-w-[min(420px,calc(100vw-2rem))] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden leaf-shape bg-leaf sm:max-h-[min(calc(100dvh-3rem),calc((min(420px,100vw-2rem))*16/9+2rem))]"
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
@@ -85,7 +85,7 @@ export function TikTokGalleryModal({ open, item, meta, onClose }: Props) {
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="absolute right-2 top-2 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#c9a962]/50 bg-white/90 text-[var(--color-cream)] shadow-lg backdrop-blur-sm transition hover:border-[#c9a962] hover:bg-[var(--color-surface-raised)] sm:right-3 sm:top-3 sm:h-10 sm:w-10"
+              className="leaf-shape absolute right-3 top-3 z-20 inline-flex h-11 w-11 items-center justify-center bg-white text-ink transition-colors hover:bg-petal"
               aria-label="Close"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -93,7 +93,7 @@ export function TikTokGalleryModal({ open, item, meta, onClose }: Props) {
               </svg>
             </button>
 
-            <div className="relative min-h-0 w-full flex-1 bg-[var(--color-surface)]">
+            <div className="relative min-h-0 w-full flex-1 bg-leaf">
               {embedSrc ? (
                 <motion.div className="relative mx-auto aspect-[9/16] h-[min(calc(100dvh-5.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)),calc((min(420px,100vw-2rem))*16/9))] w-auto max-w-[min(420px,calc(100vw-2rem))] sm:h-[min(calc(100dvh-4rem),calc((min(420px,100vw-2rem))*16/9))]">
                   <iframe
@@ -107,10 +107,10 @@ export function TikTokGalleryModal({ open, item, meta, onClose }: Props) {
                 </motion.div>
               ) : (
                 <motion.div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-                  <p className="font-[family-name:var(--font-display)] text-lg text-[var(--color-cream)]">
+                  <p className="font-display text-2xl text-white">
                     Preview unavailable
                   </p>
-                  <p className="max-w-xs text-sm leading-relaxed text-[var(--color-muted)]">
+                  <p className="max-w-xs text-sm leading-relaxed text-white/85">
                     This clip could not be loaded. Try again later or use the link under the gallery tile.
                   </p>
                 </motion.div>

@@ -4,18 +4,12 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Lily, Wordmark } from "@/components/BrandArt";
 import { SocialIcons } from "@/components/SocialIcons";
 import { siteNavLinks } from "@/data/site-nav";
-
-const sectionPadding = "px-4 sm:px-6 lg:px-8";
-const contentMax = "mx-auto max-w-[1400px]";
+import { btnPrimaryClass } from "@/lib/button-classes";
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
-
-const menuBackdrop = {
-  closed: { opacity: 0 },
-  open: { opacity: 1 },
-};
 
 const menuPanel = {
   closed: { opacity: 0, y: -12 },
@@ -34,14 +28,13 @@ const menuItem = {
 
 function BrandLockup() {
   return (
-    <div className="flex min-w-0 flex-col justify-center leading-tight">
-      <span className="font-[family-name:var(--font-display)] text-lg font-semibold text-black sm:text-xl">
-        Kamellia
+    <>
+      <Lily className="h-10 shrink-0 bg-leaf" />
+      <span className="flex flex-col">
+        <Wordmark className="w-[6.75rem] bg-ink" />
+        <span className="mt-1 text-xs leading-none text-ink-soft">The Floral Designer</span>
       </span>
-      <span className="mt-1 font-[family-name:var(--font-display)] text-[0.625rem] font-medium uppercase tracking-[0.28em] text-black sm:text-xs sm:tracking-[0.32em]">
-        The Floral Designer
-      </span>
-    </div>
+    </>
   );
 }
 
@@ -53,19 +46,19 @@ function HamburgerIcon({ open, reduceMotion }: { open: boolean; reduceMotion: bo
   return (
     <div className="relative flex h-6 w-6 items-center justify-center" aria-hidden>
       <motion.span
-        className="absolute h-[2px] w-6 rounded-full bg-black"
+        className="absolute h-[2px] w-6 bg-current"
         initial={false}
         animate={open ? { rotate: 45, y: 0 } : { rotate: 0, y: -7 }}
         transition={transition}
       />
       <motion.span
-        className="absolute h-[2px] w-6 rounded-full bg-black"
+        className="absolute h-[2px] w-6 bg-current"
         initial={false}
         animate={open ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
         transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: easeOut }}
       />
       <motion.span
-        className="absolute h-[2px] w-6 rounded-full bg-black"
+        className="absolute h-[2px] w-6 bg-current"
         initial={false}
         animate={open ? { rotate: -45, y: 0 } : { rotate: 0, y: 7 }}
         transition={transition}
@@ -131,119 +124,85 @@ export function Navbar() {
 
   return (
     <>
-      <header
-        className={[
-          "fixed inset-x-0 top-0 z-[120] border-b transition-[background-color,box-shadow,border-color] duration-300 lg:border-black/[0.08]",
-          open
-            ? "border-transparent bg-white shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)]"
-            : "border-black/[0.08] bg-white/85 backdrop-blur-md",
-        ].join(" ")}
-      >
-        <div className={`${contentMax} ${sectionPadding}`}>
-          <div className="flex items-center gap-4 py-3.5">
-            <Link
-              href="/#home"
-              className="flex min-w-0 shrink-0 items-center gap-3 sm:gap-3.5"
-              onClick={(e) => onNavClick(e, "/#home")}
-            >
-              <img
-                src="/logo_black.png"
-                alt=""
-                width={720}
-                height={240}
-                decoding="async"
-                suppressHydrationWarning
-                className="h-11 w-auto shrink-0 object-contain object-left sm:h-12"
-              />
-              <BrandLockup />
-            </Link>
+      <header className="fixed inset-x-0 top-0 z-[120] bg-white shadow-[0_1px_0_rgb(27_36_32/0.1)]">
+        <div className="gutter">
+          <div className="mx-auto flex h-[4.5rem] max-w-[1400px] items-center gap-4">
+          <Link
+            href="/#home"
+            className="flex shrink-0 items-center gap-3"
+            onClick={(e) => onNavClick(e, "/#home")}
+          >
+            <BrandLockup />
+          </Link>
 
-            <nav className="ml-auto hidden items-center gap-6 lg:flex xl:gap-8" aria-label="Main">
-              {siteNavLinks.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={(e) => onNavClick(e, l.href)}
-                  className="whitespace-nowrap text-sm font-medium text-[var(--color-muted)] transition-colors hover:text-[var(--color-gold)]"
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
+          <nav className="ml-auto hidden items-center gap-7 lg:flex xl:gap-9" aria-label="Main">
+            {siteNavLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={(e) => onNavClick(e, l.href)}
+                className={
+                  l.href === "/#contact"
+                    ? `${btnPrimaryClass} !min-h-[44px] !px-5 !py-2`
+                    : "whitespace-nowrap py-2 text-[0.9375rem] font-medium text-ink underline decoration-transparent decoration-2 underline-offset-8 transition-colors hover:decoration-leaf"
+                }
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
 
-            <button
-              type="button"
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-              aria-controls="mobile-nav"
-              className="relative z-[130] ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-black shadow-sm transition hover:border-black/20 hover:bg-[var(--color-surface-raised)] lg:hidden"
-              onClick={toggleMenu}
-            >
-              <HamburgerIcon open={open} reduceMotion={reduceMotion} />
-            </button>
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            className="-mr-2 ml-auto inline-flex h-12 w-12 shrink-0 items-center justify-center text-ink lg:hidden"
+            onClick={toggleMenu}
+          >
+            <HamburgerIcon open={open} reduceMotion={reduceMotion} />
+          </button>
           </div>
         </div>
       </header>
 
       <AnimatePresence>
         {open ? (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close menu"
-              className="fixed inset-0 z-[100] bg-black/25 lg:hidden"
-              initial="closed"
-              animate="open"
-              exit="closed"
-              variants={menuBackdrop}
-              transition={{ duration: reduceMotion ? 0 : 0.28, ease: easeOut }}
-              onClick={closeMenu}
-            />
-
-            <motion.div
-              id="mobile-nav"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Site menu"
-              className="fixed inset-x-0 bottom-0 top-[4.35rem] z-[110] flex flex-col overflow-hidden bg-white lg:hidden"
-              initial="closed"
-              animate="open"
-              exit="exit"
-              variants={menuPanel}
-            >
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
-                <nav className="flex w-full max-w-md flex-col items-center gap-7 sm:gap-9" aria-label="Main">
-                  {siteNavLinks.map((l) => (
-                    <motion.div key={l.href} variants={menuItem}>
-                      <Link
-                        href={l.href}
-                        className="block text-center font-[family-name:var(--font-display)] text-[clamp(1.35rem,4.8vw,2rem)] font-medium leading-snug tracking-tight text-black transition hover:text-[var(--color-gold)]"
-                        onClick={(e) => onNavClick(e, l.href)}
-                      >
-                        {l.label}
-                      </Link>
-                    </motion.div>
-                  ))}
-                </nav>
-
-                <motion.div variants={menuItem} className="mt-12 h-px w-14 shrink-0 bg-[var(--color-gold)] sm:mt-14" aria-hidden />
-
-                <motion.p
-                  variants={menuItem}
-                  className="mt-10 font-[family-name:var(--font-display)] text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-[var(--color-gold)]"
-                >
-                  Follow
-                </motion.p>
-                <motion.div variants={menuItem}>
-                  <SocialIcons
-                    className="mt-3"
-                    onNavigate={closeMenu}
-                    platforms={["instagram", "tiktok"]}
-                  />
+          <motion.div
+            id="mobile-nav"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="fixed inset-x-0 bottom-0 top-[4.5rem] z-[110] flex flex-col overflow-y-auto overscroll-contain bg-leaf text-white lg:hidden"
+            initial="closed"
+            animate="open"
+            exit="exit"
+            variants={menuPanel}
+          >
+            <nav className="gutter flex flex-col pt-6" aria-label="Main">
+              {siteNavLinks.map((l) => (
+                <motion.div key={l.href} variants={menuItem}>
+                  <Link
+                    href={l.href}
+                    className="block border-b border-white/15 py-4 font-display text-[1.75rem] leading-tight transition-colors hover:text-petal"
+                    onClick={(e) => onNavClick(e, l.href)}
+                  >
+                    {l.label}
+                  </Link>
                 </motion.div>
-              </div>
+              ))}
+            </nav>
+
+            <motion.div variants={menuItem} className="gutter pt-7">
+              <SocialIcons
+                variant="white"
+                className="!justify-start"
+                onNavigate={closeMenu}
+                platforms={["instagram", "tiktok"]}
+              />
             </motion.div>
-          </>
+            <Lily className="ml-auto mt-auto w-[70%] max-w-[340px] shrink-0 bg-petal" />
+          </motion.div>
         ) : null}
       </AnimatePresence>
     </>
