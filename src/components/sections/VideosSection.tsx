@@ -32,7 +32,7 @@ function Thumb({
   return (
     <div className={`relative overflow-hidden bg-[var(--color-surface-raised)] ${className}`}>
       {show ? (
-        // eslint-disable-next-line @next/next/no-img-element -- TikTok CDN
+        // eslint-disable-next-line @next/next/no-img-element -- TikTok covers via same-origin proxy
         <img
           src={src}
           alt=""
@@ -40,7 +40,7 @@ function Thumb({
           onError={() => setError(true)}
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center p-4">
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-center p-4 pb-5">
           <span className="text-center font-[family-name:var(--font-display)] text-sm font-semibold uppercase tracking-[0.18em] text-[var(--color-gold)]">
             {label}
           </span>
@@ -95,7 +95,19 @@ function VideoTile({
 }
 
 export function VideosSection() {
-  const [metaById, setMetaById] = useState<Record<string, TikTokOEmbedResult>>({});
+  const [metaById, setMetaById] = useState<Record<string, TikTokOEmbedResult>>(() => {
+    const initial: Record<string, TikTokOEmbedResult> = {};
+    for (const item of tiktokGalleryItems) {
+      if (!item.videoId) continue;
+      initial[item.id] = {
+        videoId: item.videoId,
+        thumbnailUrl: `/api/tiktok-cover?id=${encodeURIComponent(item.videoId)}`,
+        title: item.title,
+        authorName: null,
+      };
+    }
+    return initial;
+  });
   const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,12 +125,14 @@ export function VideosSection() {
       for (const [url, m] of metaByUrlEntries) {
         if (m) metaByUrl[url] = m;
       }
-      const next: Record<string, TikTokOEmbedResult> = {};
-      for (const item of tiktokGalleryItems) {
-        const m = metaByUrl[item.url];
-        if (m) next[item.id] = m;
-      }
-      setMetaById(next);
+      setMetaById((prev) => {
+        const next = { ...prev };
+        for (const item of tiktokGalleryItems) {
+          const m = metaByUrl[item.url];
+          if (m) next[item.id] = m;
+        }
+        return next;
+      });
     })();
 
     return () => {
